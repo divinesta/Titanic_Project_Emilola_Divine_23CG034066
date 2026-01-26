@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Titanic Survival Prediction System</title>
+      <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+   </head>
+   <body>
+      <div class="container">
+         <!-- Header -->
+         <header>
+            <div class="header-content">
+               <i class="fas fa-ship"></i>
+               <h1>Titanic Survival Prediction System</h1>
+               <p class="subtitle">Machine Learning-Based Survival Prediction</p>
+            </div>
+         </header>
+
+         <!-- Main Content -->
+         <main>
+            <div class="prediction-section">
+               <h2><i class="fas fa-user-circle"></i> Passenger Information</h2>
+               <p class="instruction">Enter passenger details to predict survival probability</p>
+
+               <form id="predictionForm">
+                  <!-- Passenger Class -->
+                  <div class="form-group">
+                     <label for="pclass"> <i class="fas fa-star"></i> Passenger Class </label>
+                     <select id="pclass" name="pclass" required>
+                        <option value="">Select Class</option>
+                        <option value="1">1st Class (Upper)</option>
+                        <option value="2">2nd Class (Middle)</option>
+                        <option value="3">3rd Class (Lower)</option>
+                     </select>
+                  </div>
+
+                  <!-- Sex -->
+                  <div class="form-group">
+                     <label for="sex"> <i class="fas fa-venus-mars"></i> Sex </label>
+                     <select id="sex" name="sex" required>
+                        <option value="">Select Sex</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                     </select>
+                  </div>
+
+                  <!-- Age -->
+                  <div class="form-group">
+                     <label for="age"> <i class="fas fa-birthday-cake"></i> Age </label>
+                     <input type="number" id="age" name="age" min="0" max="120" step="0.5" placeholder="Enter age (0-120)" required />
+                  </div>
+
+                  <!-- Fare -->
+                  <div class="form-group">
+                     <label for="fare"> <i class="fas fa-dollar-sign"></i> Fare (£) </label>
+                     <input type="number" id="fare" name="fare" min="0" step="0.01" placeholder="Enter ticket fare" required />
+                  </div>
+
+                  <!-- Embarked -->
+                  <div class="form-group">
+                     <label for="embarked"> <i class="fas fa-map-marker-alt"></i> Port of Embarkation </label>
+                     <select id="embarked" name="embarked" required>
+                        <option value="">Select Port</option>
+                        <option value="C">Cherbourg (C)</option>
+                        <option value="Q">Queenstown (Q)</option>
+                        <option value="S">Southampton (S)</option>
+                     </select>
+                  </div>
+
+                  <!-- Submit Button -->
+                  <button type="submit" class="btn-predict"><i class="fas fa-chart-line"></i> Predict Survival</button>
+               </form>
+            </div>
+
+            <!-- Result Section -->
+            <div id="resultSection" class="result-section" style="display: none">
+               <h2><i class="fas fa-chart-bar"></i> Prediction Result</h2>
+
+               <div id="predictionResult" class="prediction-result">
+                  <!-- Result will be inserted here by JavaScript -->
+               </div>
+
+               <div class="passenger-summary">
+                  <h3><i class="fas fa-info-circle"></i> Passenger Details</h3>
+                  <div id="passengerDetails" class="details-grid">
+                     <!-- Details will be inserted here by JavaScript -->
+                  </div>
+               </div>
+
+               <button onclick="resetForm()" class="btn-reset"><i class="fas fa-redo"></i> Make Another Prediction</button>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="loading-spinner" style="display: none">
+               <div class="spinner"></div>
+               <p>Analyzing passenger data...</p>
+            </div>
+         </main>
+
+         <!-- Footer -->
+         <footer>
+            <p>&copy; 2026 Titanic Survival Prediction System | Machine Learning Project</p>
+            <p class="tech-stack">
+               <span><i class="fas fa-code"></i> Flask</span> • <span><i class="fas fa-brain"></i> Random Forest</span> •
+               <span><i class="fas fa-database"></i> Scikit-learn</span>
+            </p>
+         </footer>
+      </div>
+
+      <script>
+         // Form submission handler
+         document.getElementById("predictionForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            // Show loading spinner
+            document.getElementById("loadingSpinner").style.display = "block";
+            document.getElementById("resultSection").style.display = "none";
+
+            // Get form data
+            const formData = new FormData(this);
+
+            try {
+               // Send prediction request
+               const response = await fetch("/predict", {
+                  method: "POST",
+                  body: formData,
+               });
+
+               const result = await response.json();
+
+               // Hide loading spinner
+               document.getElementById("loadingSpinner").style.display = "none";
+
+               if (response.ok) {
+                  displayResult(result);
+               } else {
+                  showError(result.error || "Prediction failed");
+               }
+            } catch (error) {
+               document.getElementById("loadingSpinner").style.display = "none";
+               showError("Network error. Please try again.");
+            }
+         });
+
+         function displayResult(result) {
+            const resultSection = document.getElementById("resultSection");
+            const predictionResult = document.getElementById("predictionResult");
+            const passengerDetails = document.getElementById("passengerDetails");
+
+            // Display prediction
+            const survived = result.prediction === 1;
+            const resultClass = survived ? "survived" : "not-survived";
+            const resultIcon = survived ? "fa-check-circle" : "fa-times-circle";
+
+            predictionResult.innerHTML = `
+                <div class="result-card ${resultClass}">
+                    <i class="fas ${resultIcon}"></i>
+                    <h3>${result.prediction_text}</h3>
+                    <div class="confidence">
+                        <div class="confidence-bar">
+                            <div class="confidence-item">
+                                <span class="label">Did Not Survive</span>
+                                <div class="bar">
+                                    <div class="bar-fill not-survive" style="width: ${result.confidence.not_survive}%">
+                                        ${result.confidence.not_survive}%
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="confidence-item">
+                                <span class="label">Survived</span>
+                                <div class="bar">
+                                    <div class="bar-fill survive" style="width: ${result.confidence.survive}%">
+                                        ${result.confidence.survive}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Display passenger details
+            const details = result.passenger_details;
+            const classNames = { 1: "1st Class (Upper)", 2: "2nd Class (Middle)", 3: "3rd Class (Lower)" };
+            const portNames = { C: "Cherbourg", Q: "Queenstown", S: "Southampton" };
+
+            passengerDetails.innerHTML = `
+                <div class="detail-item">
+                    <i class="fas fa-star"></i>
+                    <span class="detail-label">Class:</span>
+                    <span class="detail-value">${classNames[details.class]}</span>
+                </div>
+                <div class="detail-item">
+                    <i class="fas fa-venus-mars"></i>
+                    <span class="detail-label">Sex:</span>
+                    <span class="detail-value">${details.sex}</span>
+                </div>
+                <div class="detail-item">
+                    <i class="fas fa-birthday-cake"></i>
+                    <span class="detail-label">Age:</span>
+                    <span class="detail-value">${details.age} years</span>
+                </div>
+                <div class="detail-item">
+                    <i class="fas fa-dollar-sign"></i>
+                    <span class="detail-label">Fare:</span>
+                    <span class="detail-value">£${details.fare}</span>
+                </div>
+                <div class="detail-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span class="detail-label">Embarked:</span>
+                    <span class="detail-value">${portNames[details.embarked]}</span>
+                </div>
+            `;
+
+            // Show result section
+            resultSection.style.display = "block";
+            resultSection.scrollIntoView({ behavior: "smooth" });
+         }
+
+         function showError(message) {
+            const resultSection = document.getElementById("resultSection");
+            const predictionResult = document.getElementById("predictionResult");
+
+            predictionResult.innerHTML = `
+                <div class="result-card error">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>Error</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+
+            document.getElementById("passengerDetails").innerHTML = "";
+            resultSection.style.display = "block";
+            resultSection.scrollIntoView({ behavior: "smooth" });
+         }
+
+         function resetForm() {
+            document.getElementById("predictionForm").reset();
+            document.getElementById("resultSection").style.display = "none";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+         }
+      </script>
+   </body>
+</html>

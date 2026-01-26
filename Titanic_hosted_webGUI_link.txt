@@ -1,0 +1,8 @@
+Name: Emilola Divine
+Matric Number: 23CG034066
+Machine Learning Algorithm Used: Random Forest Classifier
+Model Persistence Method Used: Joblib
+Live URL: https://titanic-project-emilola-divine-23cg034066.onrender.com
+GitHub Repository Link: https://github.com/divinesta/Titanic_Project_Emilola_Divine_23CG034066.git
+
+Deployment Platform: Render.com
